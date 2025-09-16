@@ -1,17 +1,33 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaUserCircle } from 'react-icons/fa';
+import axios from 'axios';
 
 const Navbar = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [locations, setLocations] = useState([]); // store locations
+  const [selectedLocation, setSelectedLocation] = useState('');
   const navigate = useNavigate();
   const dropdownRef = useRef();
 
   useEffect(() => {
     const token = localStorage.getItem('token');
     setIsLoggedIn(!!token);
+  }, []);
+
+  // Fetch locations
+  useEffect(() => {
+    const fetchLocations = async () => {
+      try {
+        const res = await axios.get('http://localhost:5000/api/locations');
+        setLocations(res.data); // assuming API returns an array of { name: "xyz" }
+      } catch (err) {
+        console.error('Error fetching locations:', err);
+      }
+    };
+    fetchLocations();
   }, []);
 
   const handleSignOut = () => {
@@ -23,7 +39,7 @@ const Navbar = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    console.log('Searching for:', searchTerm);
+    console.log('Searching for:', searchTerm, 'in location:', selectedLocation);
   };
 
   const toggleDropdown = () => {
@@ -43,7 +59,10 @@ const Navbar = () => {
   return (
     <nav className="bg-white shadow-md py-4 px-6 flex items-center gap-8">
       {/* Logo */}
-      <div className="text-2xl w-1/8 font-bold text-indigo-600 cursor-pointer" onClick={() => navigate('/')}>
+      <div
+        className="text-2xl w-1/8 font-bold text-indigo-600 cursor-pointer"
+        onClick={() => navigate('/')}
+      >
         <img src="/logo.png" alt="Logo" className="h-16" />
       </div>
 
@@ -56,12 +75,17 @@ const Navbar = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           className="border border-gray-300 rounded-md py-2 px-4 w-[36rem] focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
-        <select className="border-gray-300 rounded-md py-2 pl-3 pr-8 text-sm text-gray-700 focus:outline-none">
+        <select
+          value={selectedLocation}
+          onChange={(e) => setSelectedLocation(e.target.value)}
+          className="border-gray-300 rounded-md py-2 pl-3 pr-8 text-sm text-gray-700 focus:outline-none"
+        >
           <option value="">Choose Location</option>
-          <option value="perambra">Perambra</option>
-          <option value="vadakara">Vadakara</option>
-          <option value="quilandy">Quilandy</option>
-          <option value="kozhikode">Kozhikode</option>
+          {locations.map((loc, idx) => (
+            <option key={idx} value={loc.name}>
+              {loc.name}
+            </option>
+          ))}
         </select>
       </form>
 
